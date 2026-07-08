@@ -31,14 +31,38 @@
 - `docs/ACCEPTANCE_TESTS.md`：受入条件
 - `docs/SECURITY_AND_RIGHTS.md`：安全性・権利設計
 
-## ローカル起動予定
+## 実装状況
+
+- Sprint 1（Next.js / Supabase Auth（メール+パスワード）/ project CRUD / project一覧 / 作成ウィザード / テスト）まで実装済み。
+- 動画解析・レンダリング（Remotion / FFmpeg / worker / Redis）は未実装（Sprint 4以降）。
+
+## ローカル起動方法
+
+前提: Node.js 20+、Docker Desktop、pnpm（`corepack enable && corepack prepare pnpm@latest --activate`）
 
 ```bash
-cp .env.example .env
-docker compose up -d
+# 1. 依存関係インストール
 pnpm install
-pnpm db:migrate
+
+# 2. Supabase local起動（Docker Desktopの起動が必要）
+npx supabase start
+
+# 3. .envを用意し、上記コマンドの出力に表示される
+#    API URL / anon key / service_role key を転記する
+cp .env.example apps/web/.env.local
+
+# 4. migration適用（supabase startで自動適用されない場合）
+npx supabase db reset
+
+# 5. 開発サーバー起動
 pnpm dev
+# http://localhost:3000
 ```
 
-実際のコマンドは実装時にpackage.jsonと一致させること。
+## テスト
+
+```bash
+pnpm --filter @ai-video-studio/web test
+```
+
+詳細は `docs/ADR/0001-initial-stack-and-scope.md` を参照。
