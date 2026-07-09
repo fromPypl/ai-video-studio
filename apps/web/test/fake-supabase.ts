@@ -2,19 +2,20 @@ import { vi } from "vitest";
 
 type QueryResult = { data: unknown; error: unknown };
 
-// Minimal stand-in for the Supabase Postgrest query builder, covering only
-// the chain shapes lib/projects/queries.ts actually issues. `order`,
-// `single`, and `maybeSingle` are always the terminal call in that file, so
-// they resolve; everything else just returns `this` to keep chaining.
+// Minimal stand-in for the Supabase Postgrest query builder. Covers every
+// chain shape this codebase's lib/**/queries.ts files issue, including
+// chains with no explicit terminal method (e.g. `.update(...).eq(...)`
+// awaited directly) — real Postgrest builders are thenable at every step,
+// so `.then` is implemented here too rather than only on `order`/`single`/
+// `maybeSingle`.
 export function createFakeQueryBuilder(result: QueryResult) {
   const builder: Record<string, unknown> = {};
-  const chainable = ["select", "eq"];
+  const chainable = ["select", "eq", "is"];
 
   for (const method of chainable) {
     builder[method] = vi.fn(() => builder);
   }
 
-  builder.is = vi.fn(() => builder);
   builder.insert = vi.fn((payload: unknown) => {
     builder.__insertPayload = payload;
     return builder;
@@ -26,23 +27,65 @@ export function createFakeQueryBuilder(result: QueryResult) {
   builder.order = vi.fn(() => Promise.resolve(result));
   builder.single = vi.fn(() => Promise.resolve(result));
   builder.maybeSingle = vi.fn(() => Promise.resolve(result));
+  builder.then = (
+    onFulfilled?: ((value: QueryResult) => unknown) | null,
+    onRejected?: ((reason: unknown) => unknown) | null,
+  ) => Promise.resolve(result).then(onFulfilled, onRejected);
 
   return builder;
 }
 
+type StorageOverrides = {
+  createSignedUploadUrl?: ReturnType<typeof vi.fn>;
+  createSignedUrl?: ReturnType<typeof vi.fn>;
+  remove?: ReturnType<typeof vi.fn>;
+};
+
 export function createFakeSupabaseClient(opts: {
   user?: { id: string; email?: string } | null;
-  result: QueryResult;
+  // Single shared result for every table (Sprint 1 style — sufficient
+  // when a test only ever touches one table).
+  result?: QueryResult;
+  // Per-table results, for tests spanning multiple tables in one request
+  // (e.g. the references API touches `projects` for the ownership check
+  // and `references`/`assets` for the actual operation).
+  results?: Record<string, QueryResult>;
+  storage?: StorageOverrides;
 }) {
-  const builder = createFakeQueryBuilder(opts.result);
-  const from = vi.fn(() => builder);
+  const buildersByTable = new Map<string, ReturnType<typeof createFakeQueryBuilder>>();
+  let lastBuilder: ReturnType<typeof createFakeQueryBuilder> | undefined;
+
+  const from = vi.fn((table: string) => {
+    if (!buildersByTable.has(table)) {
+      const result = opts.results?.[table] ?? opts.result ?? { data: null, error: null };
+      buildersByTable.set(table, createFakeQueryBuilder(result));
+    }
+    lastBuilder = buildersByTable.get(table)!;
+    return lastBuilder;
+  });
 
   return {
     auth: {
       getUser: vi.fn().mockResolvedValue({ data: { user: opts.user ?? null }, error: null }),
     },
     from,
-    __builder: builder,
+    storage: {
+      from: vi.fn(() => ({
+        createSignedUploadUrl:
+          opts.storage?.createSignedUploadUrl ??
+          vi.fn().mockResolvedValue({ data: { path: "fake-path", token: "fake-token" }, error: null }),
+        createSignedUrl:
+          opts.storage?.createSignedUrl ??
+          vi
+            .fn()
+            .mockResolvedValue({ data: { signedUrl: "https://example.invalid/signed" }, error: null }),
+        remove: opts.storage?.remove ?? vi.fn().mockResolvedValue({ data: null, error: null }),
+      })),
+    },
+    __buildersByTable: buildersByTable,
+    get __builder() {
+      return lastBuilder;
+    },
   };
 }
 
@@ -63,4 +106,31 @@ export const PROJECT_ROW_FIXTURE = {
   status: "draft",
   created_at: "2026-01-01T00:00:00.000Z",
   updated_at: "2026-01-01T00:00:00.000Z",
+};
+
+export const REFERENCE_ROW_FIXTURE = {
+  id: "22222222-2222-2222-2222-222222222222",
+  project_id: PROJECT_ROW_FIXTURE.id,
+  type: "youtube_url",
+  original_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  canonical_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  platform: "youtube",
+  features_to_reference: ["hook"],
+  metadata: { title: "Test Video" },
+  transcript_text: null,
+  uploaded_file_id: null,
+  rights_attested: false,
+  rights_attested_at: null,
+  analysis_status: "metadata_only",
+  created_at: "2026-01-01T00:00:00.000Z",
+};
+
+export const ASSET_ROW_FIXTURE = {
+  id: "33333333-3333-3333-3333-333333333333",
+  project_id: PROJECT_ROW_FIXTURE.id,
+  owner_user_id: PROJECT_ROW_FIXTURE.user_id,
+  storage_path: `${PROJECT_ROW_FIXTURE.user_id}/some-random-key.mp4`,
+  mime_type: "video/mp4",
+  size_bytes: 12_345,
+  status: "pending_upload",
 };

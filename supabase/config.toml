@@ -29,4 +29,12 @@ enable_confirmations = false
 
 [storage]
 enabled = true
-file_size_limit = "50MiB"
+file_size_limit = "500MiB"
+
+# Private bucket for user-uploaded reference videos (Sprint 2 upload flow).
+# public = false: objects are only reachable via short-lived signed URLs,
+# never a guessable public path. Matches MAX_UPLOAD_BYTES in .env.example.
+[storage.buckets.uploads]
+public = false
+file_size_limit = "500MiB"
+allowed_mime_types = ["video/mp4", "video/quicktime", "video/webm"]

@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getProject } from "@/lib/projects/queries";
+import { listReferences } from "@/lib/references/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   PLATFORM_LABELS,
   STATUS_LABELS,
   formatDurationMs,
 } from "@/lib/projects/format";
+import { ReferencesSection } from "@/components/references/references-section";
 
 export default async function ProjectDetailPage({
   params,
@@ -20,6 +22,8 @@ export default async function ProjectDetailPage({
   if (!project) {
     notFound();
   }
+
+  const references = await listReferences(supabase, id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -40,8 +44,10 @@ export default async function ProjectDetailPage({
           {project.brandTone ? <div>トーン: {project.brandTone}</div> : null}
         </CardContent>
       </Card>
+      <ReferencesSection projectId={project.id} initialReferences={references} />
+
       <p className="text-sm text-muted-foreground">
-        参考URLの登録・スタイル分析・台本生成・レンダリングは次のSprintで実装予定です。
+        スタイル分析・台本生成・レンダリングは次のSprintで実装予定です。
       </p>
     </div>
   );
