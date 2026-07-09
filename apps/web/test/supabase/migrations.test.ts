@@ -67,7 +67,15 @@ describe("supabase migrations grant hygiene", () => {
     // silent miss on the quoted "references" identifier — shows up as a
     // length/content mismatch here instead of just quietly not being
     // checked by the test below.
-    expect(createdTables.sort()).toEqual(["assets", "profiles", "projects", "references"]);
+    expect(createdTables.sort()).toEqual([
+      "assets",
+      "profiles",
+      "projects",
+      "references",
+      "revisions",
+      "scenes",
+      "style_analyses",
+    ]);
   });
 
   it.each(createdTables)("grants the authenticated role SELECT on public.%s", (table) => {

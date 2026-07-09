@@ -4,13 +4,16 @@ type QueryResult = { data: unknown; error: unknown };
 
 // Minimal stand-in for the Supabase Postgrest query builder. Covers every
 // chain shape this codebase's lib/**/queries.ts files issue, including
-// chains with no explicit terminal method (e.g. `.update(...).eq(...)`
-// awaited directly) — real Postgrest builders are thenable at every step,
-// so `.then` is implemented here too rather than only on `order`/`single`/
-// `maybeSingle`.
+// chains with no explicit terminal method (e.g. `.update(...).eq(...)` or
+// `.select(...).order(...)` awaited directly) — real Postgrest builders are
+// thenable at every step, so `.then` is implemented here too rather than
+// only on `single`/`maybeSingle`. `order`/`limit` are chainable, not
+// terminal — `.order().limit().maybeSingle()` is a real shape this codebase
+// uses (see lib/revisions/queries.ts), so they must return `this` like
+// `select`/`eq` do, not resolve a Promise directly.
 export function createFakeQueryBuilder(result: QueryResult) {
   const builder: Record<string, unknown> = {};
-  const chainable = ["select", "eq", "is"];
+  const chainable = ["select", "eq", "is", "in", "limit", "order"];
 
   for (const method of chainable) {
     builder[method] = vi.fn(() => builder);
@@ -24,7 +27,6 @@ export function createFakeQueryBuilder(result: QueryResult) {
     builder.__updatePayload = payload;
     return builder;
   });
-  builder.order = vi.fn(() => Promise.resolve(result));
   builder.single = vi.fn(() => Promise.resolve(result));
   builder.maybeSingle = vi.fn(() => Promise.resolve(result));
   builder.then = (
@@ -104,6 +106,7 @@ export const PROJECT_ROW_FIXTURE = {
   brand_tone: "率直で軽快",
   prohibited_terms: [],
   status: "draft",
+  current_revision_id: null,
   created_at: "2026-01-01T00:00:00.000Z",
   updated_at: "2026-01-01T00:00:00.000Z",
 };

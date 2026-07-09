@@ -9,6 +9,8 @@ import {
   formatDurationMs,
 } from "@/lib/projects/format";
 import { ReferencesSection } from "@/components/references/references-section";
+import { StyleAnalysisPanel } from "@/components/revisions/style-analysis-panel";
+import { RevisionPanel } from "@/components/revisions/revision-panel";
 
 export default async function ProjectDetailPage({
   params,
@@ -46,8 +48,11 @@ export default async function ProjectDetailPage({
       </Card>
       <ReferencesSection projectId={project.id} initialReferences={references} />
 
+      <StyleAnalysisPanel projectId={project.id} />
+      <RevisionPanel projectId={project.id} />
+
       <p className="text-sm text-muted-foreground">
-        スタイル分析・台本生成・レンダリングは次のSprintで実装予定です。
+        レンダリングは次のSprintで実装予定です。
       </p>
     </div>
   );

@@ -84,6 +84,7 @@ export const projectSchema = z.object({
   brandTone: z.string().nullable(),
   prohibitedTerms: z.array(z.string()),
   status: projectStatusSchema,
+  currentRevisionId: z.string().uuid().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

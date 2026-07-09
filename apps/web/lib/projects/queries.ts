@@ -18,6 +18,7 @@ type ProjectRow = {
   brand_tone: string | null;
   prohibited_terms: string[];
   status: Project["status"];
+  current_revision_id: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -38,13 +39,14 @@ function toProject(row: ProjectRow): Project {
     brandTone: row.brand_tone,
     prohibitedTerms: row.prohibited_terms ?? [],
     status: row.status,
+    currentRevisionId: row.current_revision_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
 const PROJECT_COLUMNS =
-  "id, user_id, title, platform, aspect_ratio, target_duration_ms, language, purpose, audience, topic, cta, brand_tone, prohibited_terms, status, created_at, updated_at";
+  "id, user_id, title, platform, aspect_ratio, target_duration_ms, language, purpose, audience, topic, cta, brand_tone, prohibited_terms, status, current_revision_id, created_at, updated_at";
 
 type AnySupabaseClient = SupabaseClient;
 

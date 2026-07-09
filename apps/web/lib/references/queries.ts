@@ -61,6 +61,26 @@ export async function listReferences(
   return (data as ReferenceRow[]).map(toReference);
 }
 
+// Scoped by both id AND project_id — RLS already restricts to the caller's
+// own rows, but requiring project_id too stops one of a user's OWN
+// references from being usable against a DIFFERENT one of their own
+// projects, which RLS alone would still allow.
+export async function getReference(
+  supabase: AnySupabaseClient,
+  projectId: string,
+  referenceId: string,
+): Promise<Reference | null> {
+  const { data, error } = await supabase
+    .from("references")
+    .select(REFERENCE_COLUMNS)
+    .eq("id", referenceId)
+    .eq("project_id", projectId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ? toReference(data as ReferenceRow) : null;
+}
+
 export async function createUrlReference(
   supabase: AnySupabaseClient,
   projectId: string,

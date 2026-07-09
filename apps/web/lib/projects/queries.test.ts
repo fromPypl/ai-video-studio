@@ -32,6 +32,7 @@ describe("project queries", () => {
         brandTone: "率直で軽快",
         prohibitedTerms: [],
         status: "draft",
+        currentRevisionId: null,
         createdAt: PROJECT_ROW_FIXTURE.created_at,
         updatedAt: PROJECT_ROW_FIXTURE.updated_at,
       },
